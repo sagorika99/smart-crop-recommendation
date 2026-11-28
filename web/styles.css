@@ -105,7 +105,9 @@ section > h2:first-child { margin-top: 1.75rem; }
 .recommend { display: grid; gap: 2rem; align-items: start; }
 @media (min-width: 900px) { .recommend { grid-template-columns: 5fr 4fr; gap: 3rem; } }
 
-fieldset { border: 0; padding: 0; margin: 0 0 1.25rem; }
+/* fieldsets and grid items default to min-content width, which overflowed phones */
+fieldset { border: 0; padding: 0; margin: 0 0 1.25rem; min-inline-size: 0; }
+.recommend > *, .split > *, .hero > * { min-width: 0; }
 legend { padding: 0; }
 .fields { display: grid; gap: 1rem 1.25rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
 
