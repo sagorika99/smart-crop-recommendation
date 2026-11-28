@@ -3,11 +3,5 @@
   "framework": null,
   "installCommand": "",
   "buildCommand": "",
-  "outputDirectory": "web",
-  "headers": [
-    {
-      "source": "/(.*)\\.json",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }]
-    }
-  ]
+  "outputDirectory": "web"
 }
