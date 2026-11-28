@@ -128,7 +128,14 @@ function setupRecommend(model, data) {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const values = readForm(form, data.features);
-    if (values) renderResult($("#result"), model, data, values);
+    if (values) {
+      renderResult($("#result"), model, data, values);
+    } else {
+      // Don't leave an earlier result next to inputs it no longer matches.
+      $("#result").replaceChildren(el("div", { class: "card" },
+        el("p", { class: "kicker", text: "No recommendation yet" }),
+        el("p", { text: "Fix the highlighted measurement, then press Recommend crop again." })));
+    }
   });
   form.querySelector("button[type=submit]").disabled = false;
 }
