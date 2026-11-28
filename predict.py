@@ -12,6 +12,11 @@ METRICS_PATH = ROOT / "models" / "metrics.json"
 # Order must match training; the pipeline is fit on exactly these columns.
 FEATURES = ["N", "P", "K", "temperature", "humidity", "ph", "rainfall"]
 TARGET = "label"
+LABELS = {
+    "N": "Nitrogen (N)", "P": "Phosphorus (P)", "K": "Potassium (K)",
+    "temperature": "Temperature (°C)", "humidity": "Humidity (%)",
+    "ph": "Soil pH", "rainfall": "Rainfall (mm)",
+}
 
 # Physically valid bounds; anything outside is rejected as bad input.
 VALID_RANGES = {

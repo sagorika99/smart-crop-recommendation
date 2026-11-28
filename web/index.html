@@ -88,7 +88,7 @@
       <h2>Where it goes wrong</h2>
       <div class="split">
         <div>
-          <p class="note">Rows: true crop · Columns: predicted crop · Empty cells are zero</p>
+          <p class="note">KNN confusion matrix. Rows: true crop · Columns: predicted crop · Empty cells are zero</p>
           <div class="table-wrap"><table class="cm" id="cm"></table></div>
         </div>
         <div>
@@ -97,8 +97,28 @@
         </div>
       </div>
 
+      <h2>KNN vs. decision tree</h2>
+      <p class="note">Same training data, same test samples. KNN makes the recommendations; the tree is trained only for comparison.</p>
+      <dl class="stats" id="compare"></dl>
+      <p id="verdict"></p>
+      <p class="note" id="depths"></p>
+      <div class="split">
+        <div>
+          <p class="kicker">Which measurements the tree relies on</p>
+          <figure class="chart">
+            <div id="importance" class="bars" role="list"></div>
+            <figcaption class="note">Share of the tree's decision power (%).</figcaption>
+          </figure>
+        </div>
+        <div>
+          <p class="kicker">The tree's first questions</p>
+          <pre class="rules" id="rules"></pre>
+          <p class="note" id="rules-note"></p>
+        </div>
+      </div>
+
       <details class="card">
-        <summary>Precision, recall and F1 for every crop</summary>
+        <summary>Per-crop scores: KNN vs. decision tree</summary>
         <div class="table-wrap"><table id="report"></table></div>
       </details>
     </section>

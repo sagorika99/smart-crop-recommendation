@@ -142,6 +142,19 @@ function setupRecommend(model, data) {
 
 /* ---------- explore ---------- */
 
+/** Horizontal bars from [label, value] pairs already sorted highest first. */
+function drawBars(container, entries) {
+  const max = entries[0][1] || 1;
+  container.replaceChildren(...entries.map(([label, value]) => {
+    const bar = el("span", { class: "bar" });
+    bar.style.width = `${(value / max) * 100}%`;
+    return el("div", { class: "bar-row", role: "listitem" },
+      el("span", { class: "bar-label", text: label }),
+      el("span", { class: "bar-track", "aria-hidden": "true" }, bar),
+      el("span", { class: "num", text: num(value) }));
+  }));
+}
+
 function setupExplore(data) {
   const select = $("#measure");
   select.replaceChildren(...data.features.map((f, i) => el("option", { value: String(i), text: f.label })));
@@ -149,15 +162,7 @@ function setupExplore(data) {
   const draw = () => {
     const i = Number(select.value);
     const entries = Object.entries(data.crops).map(([crop, s]) => [crop, s.mean[i]]).sort((a, b) => b[1] - a[1]);
-    const max = entries[0][1] || 1;
-    $("#bars").replaceChildren(...entries.map(([crop, value]) => {
-      const bar = el("span", { class: "bar" });
-      bar.style.width = `${(value / max) * 100}%`;
-      return el("div", { class: "bar-row", role: "listitem" },
-        el("span", { class: "bar-label", text: crop }),
-        el("span", { class: "bar-track", "aria-hidden": "true" }, bar),
-        el("span", { class: "num", text: num(value) }));
-    }));
+    drawBars($("#bars"), entries);
     $("#bars-caption").textContent = `Average ${data.features[i].label} per crop, highest first.`;
   };
   select.addEventListener("change", draw);
@@ -200,12 +205,50 @@ function setupModel(data) {
     ` on ${m.n_test} held-out test samples it never saw during training.`);
 
   renderConfusion($("#cm"), m.labels, m.confusion_matrix);
-  const mistakes = m.confusion_matrix.flatMap((row, i) => row.flatMap((value, j) =>
-    i !== j && value ? [[m.labels[i], m.labels[j], value]] : [])).sort((a, b) => b[2] - a[2]);
-  fillTable($("#mistakes"), ["True crop", "Predicted as", "Count"], mistakes);
+  const treeCm = m.tree.confusion_matrix;
+  const mistakes = m.confusion_matrix.flatMap((row, i) => row.flatMap((knn, j) =>
+    i !== j && (knn || treeCm[i][j]) ? [[m.labels[i], m.labels[j], knn, treeCm[i][j]]] : []))
+    .sort((a, b) => b[2] - a[2] || b[3] - a[3]);
+  fillTable($("#mistakes"), ["True crop", "Predicted as", "KNN", "Tree"], mistakes);
 
-  fillTable($("#report"), ["Crop", "Precision", "Recall", "F1", "Support"],
-    m.labels.map((c) => [c, m.report[c].precision, m.report[c].recall, m.report[c]["f1-score"], m.report[c].support]));
+  setupComparison(data);
+
+  const t = m.tree.report;
+  fillTable($("#report"), ["Crop", "KNN precision", "KNN recall", "KNN F1", "Tree F1"],
+    m.labels.map((c) => [c, m.report[c].precision, m.report[c].recall, m.report[c]["f1-score"], t[c]["f1-score"]]));
+}
+
+const TIE_SHARE = 0.01;  // gaps within 1% of the test set are reported as a tie (one split is noisy)
+
+function comparisonVerdict(knnCorrect, treeCorrect, n) {
+  const gap = treeCorrect - knnCorrect;
+  if (Math.abs(gap) <= TIE_SHARE * n) {
+    return `The two models are effectively tied: they differ by ${Math.abs(gap)} of ${n} test samples, ` +
+      "which is within the noise of a single train/test split.";
+  }
+  return `The ${gap > 0 ? "decision tree" : "KNN"} got ${Math.abs(gap)} more of the ${n} test samples right.`;
+}
+
+function setupComparison(data) {
+  const m = data.metrics, tree = m.tree, n = m.n_test;
+  const labelOf = Object.fromEntries(data.features.map((f) => [f.key, f.label]));
+
+  renderStats($("#compare"), [
+    [pct(m.test_accuracy, 2), `KNN · k = ${m.best_k}`],
+    [pct(tree.test_accuracy, 2), `Decision tree · max depth ${tree.best_depth}`],
+  ]);
+  $("#verdict").textContent = comparisonVerdict(Math.round(m.test_accuracy * n), Math.round(tree.test_accuracy * n), n);
+  const depths = Object.entries(tree.cv_accuracy_by_depth).map(([d, s]) => `${d}: ${pct(s)}`).join(", ");
+  $("#depths").textContent = `Tree depth was chosen by 5-fold cross-validation on the training data (${depths}). ` +
+    `Shallow trees can't separate 22 crops. The chosen tree has ${tree.n_leaves} leaves.`;
+
+  const importance = Object.entries(tree.feature_importance)
+    .map(([key, v]) => [labelOf[key], v * 100]).sort((a, b) => b[1] - a[1]);
+  $("#importance").classList.add("compact");
+  drawBars($("#importance"), importance);
+
+  $("#rules").textContent = tree.rules;
+  $("#rules-note").textContent = `Deeper branches are truncated; the full tree asks up to ${tree.actual_depth} questions.`;
 }
 
 /* ---------- tabs & boot ---------- */

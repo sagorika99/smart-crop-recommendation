@@ -32,9 +32,13 @@ Preview locally with `python -m http.server -d web 8600`. `vercel.json` serves `
   k chosen from {3, 5, 7} by 5-fold CV on the training set only → evaluated once on the test set.
   Because the scaler sits inside the pipeline, it is fit only on training data (no leakage) and the
   exact same scaling is applied to user input.
+- Decision tree (comparison only — KNN still makes every recommendation): trained on the same split, max depth
+  chosen from {3, 5, 7, 10, 15, unlimited} by the same 5-fold CV, and scored on the same test set. The Model tab
+  shows both accuracies, which measurements the tree relies on, and its first few rules.
 - `predict.py`: `predict_crop(values)` validates the seven inputs and returns the top crop plus neighbour vote shares.
 - `app.py`: tabs for Recommend (form + result with "your field vs typical" comparison), Explore data,
   and Model (CV scores, confusion matrix, misclassifications, per-class metrics).
 - `.streamlit/config.toml`: theme — Fraunces headings, Geist body, green accent, light and dark palettes.
 
-Current result: k = 3, test accuracy ≈ 97.7%.
+Current result: KNN (k = 3) 97.73% vs. decision tree (max depth 15) 98.18% on the same 440 test samples —
+a 2-sample gap, effectively a tie. The tree leans most on rainfall, phosphorus and humidity.

@@ -12,13 +12,9 @@ import pandas as pd
 import streamlit as st
 from sklearn.metrics import ConfusionMatrixDisplay
 
-from predict import DATA_PATH, FEATURES, METRICS_PATH, TARGET, VALID_RANGES, load_model, predict_crop
+from predict import DATA_PATH, FEATURES, LABELS, METRICS_PATH, TARGET, VALID_RANGES, load_model, predict_crop
 
-LABELS = {
-    "N": "Nitrogen (N)", "P": "Phosphorus (P)", "K": "Potassium (K)",
-    "temperature": "Temperature (°C)", "humidity": "Humidity (%)",
-    "ph": "Soil pH", "rainfall": "Rainfall (mm)",
-}
+TIE_SHARE = 0.01  # accuracy gaps within 1% of the test set are reported as a tie (one split is noisy)
 FORM_GROUPS = {"Soil": ["N", "P", "K", "ph"], "Climate": ["temperature", "humidity", "rainfall"]}
 ACCENT = "#3d7f55"      # mid green: >=3:1 contrast on both light and dark backgrounds
 PAPER = "#f6f4ee"       # matches theme.light.backgroundColor
@@ -205,17 +201,76 @@ def render_model():
             spine.set_visible(False)
         st.pyplot(fig)
         plt.close(fig)
+        st.caption("Confusion matrix for KNN, the model that makes the recommendations.")
     with right:
         st.html('<div class="kicker">Misclassified test samples</div>')
-        mistakes = pd.DataFrame(
-            [(labels[i], labels[j], int(cm[i, j])) for i, j in zip(*np.nonzero(cm)) if i != j],
-            columns=["True crop", "Predicted as", "Count"],
-        ).sort_values("Count", ascending=False)
-        st.dataframe(mistakes, hide_index=True, width="stretch")
+        st.dataframe(mistakes_table(labels, cm, np.array(metrics["tree"]["confusion_matrix"])),
+                     hide_index=True, width="stretch")
 
-    with st.expander("Precision, recall and F1 for every crop"):
-        report = pd.DataFrame(metrics["report"]).T.drop(index=["accuracy"], errors="ignore")
-        st.dataframe(report.round(3), width="stretch", height=(len(report) + 1) * 35 + 3)
+    render_comparison()
+
+    with st.expander("Per-crop scores: KNN vs. decision tree"):
+        st.dataframe(per_crop_scores(), width="stretch", height=(len(labels) + 1) * 35 + 3)
+
+
+def mistakes_table(labels, knn_cm, tree_cm):
+    """Every (true, predicted) pair either model got wrong, with each model's count."""
+    rows = [(labels[i], labels[j], int(knn_cm[i, j]), int(tree_cm[i, j]))
+            for i in range(len(labels)) for j in range(len(labels))
+            if i != j and (knn_cm[i, j] or tree_cm[i, j])]
+    return (pd.DataFrame(rows, columns=["True crop", "Predicted as", "KNN", "Tree"])
+            .sort_values(["KNN", "Tree"], ascending=False))
+
+
+def per_crop_scores():
+    knn, tree = metrics["report"], metrics["tree"]["report"]
+    return pd.DataFrame({
+        "KNN precision": [knn[c]["precision"] for c in metrics["labels"]],
+        "KNN recall": [knn[c]["recall"] for c in metrics["labels"]],
+        "KNN F1": [knn[c]["f1-score"] for c in metrics["labels"]],
+        "Tree F1": [tree[c]["f1-score"] for c in metrics["labels"]],
+    }, index=metrics["labels"]).round(3)
+
+
+def comparison_verdict(knn_correct, tree_correct, n):
+    gap = tree_correct - knn_correct
+    if abs(gap) <= TIE_SHARE * n:
+        return (f"The two models are effectively tied: they differ by {abs(gap)} of {n} test samples, "
+                "which is within the noise of a single train/test split.")
+    better = "decision tree" if gap > 0 else "KNN"
+    return f"The {better} got {abs(gap)} more of the {n} test samples right."
+
+
+def render_comparison():
+    tree, n = metrics["tree"], metrics["n_test"]
+    knn_correct, tree_correct = round(metrics["test_accuracy"] * n), round(tree["test_accuracy"] * n)
+
+    st.subheader("KNN vs. decision tree")
+    st.caption("Same training data, same test samples. KNN makes the recommendations; "
+               "the tree is trained only for comparison.")
+    with st.container(border=True):
+        a, b = st.columns(2)
+        a.metric(f"KNN · k = {metrics['best_k']}", f"{metrics['test_accuracy']:.2%}")
+        b.metric(f"Decision tree · max depth {tree['best_depth']}", f"{tree['test_accuracy']:.2%}")
+    st.write(comparison_verdict(knn_correct, tree_correct, n))
+    depths = ", ".join(f"{d}: {s:.1%}" for d, s in tree["cv_accuracy_by_depth"].items())
+    st.caption(f"Tree depth was chosen by 5-fold cross-validation on the training data ({depths}). "
+               f"Shallow trees can't separate 22 crops. The chosen tree has {tree['n_leaves']} leaves.")
+
+    left, right = st.columns([3, 2], gap="large")
+    with left:
+        st.html('<div class="kicker">Which measurements the tree relies on</div>')
+        importance = pd.DataFrame({
+            "Measurement": [LABELS[f] for f in tree["feature_importance"]],
+            "Importance": [v * 100 for v in tree["feature_importance"].values()],
+        })
+        st.bar_chart(importance, x="Measurement", y="Importance", horizontal=True, sort="-Importance",
+                     color=ACCENT, x_label="Share of the tree's decision power (%)", y_label="", height=300)
+    with right:
+        st.html('<div class="kicker">The tree\'s first questions</div>')
+        st.code(tree["rules"], language=None)
+        st.caption("Deeper branches are truncated; the full tree asks up to "
+                   f"{tree['actual_depth']} questions.")
 
 
 render_hero()

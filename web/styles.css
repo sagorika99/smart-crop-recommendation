@@ -173,6 +173,12 @@ tbody th { font-weight: 400; }
 .cm td.diag { color: var(--on-accent); font-weight: 600; }
 .cm td.miss { color: var(--text); font-weight: 600; outline: 1px solid var(--error); outline-offset: -2px; }
 
+.bars.compact .bar-row { grid-template-columns: 9rem 1fr 3rem; }
+.rules {
+  margin: 0; padding: 1rem; overflow-x: auto; background: var(--field); border-radius: var(--radius-sm);
+  font: 0.8rem/1.55 ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: pre;
+}
+
 details.card { margin-top: 2.5rem; }
 summary { cursor: pointer; font-weight: 500; }
 details[open] summary { margin-bottom: 1rem; }

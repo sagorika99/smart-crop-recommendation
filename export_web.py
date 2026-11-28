@@ -9,14 +9,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from predict import DATA_PATH, FEATURES, METRICS_PATH, TARGET, VALID_RANGES, load_model
+from predict import DATA_PATH, FEATURES, LABELS, METRICS_PATH, TARGET, VALID_RANGES, load_model
 
 WEB = Path(__file__).parent / "web"
-LABELS = {
-    "N": "Nitrogen (N)", "P": "Phosphorus (P)", "K": "Potassium (K)",
-    "temperature": "Temperature (°C)", "humidity": "Humidity (%)",
-    "ph": "Soil pH", "rainfall": "Rainfall (mm)",
-}
 TYPICAL_BAND = (0.1, 0.9)  # "typical" = 10th–90th percentile of a crop's samples
 DECIMALS = 6
 
@@ -56,8 +51,14 @@ def export_data(df: pd.DataFrame, metrics: dict) -> dict:
         } for crop in means.index},
         "metrics": {key: metrics[key] for key in
                     ["best_k", "cv_accuracy_by_k", "test_accuracy", "n_test", "labels", "confusion_matrix"]}
-                   | {"report": {c: metrics["report"][c] for c in metrics["labels"]}},
+                   | {"report": per_class(metrics["report"], metrics["labels"]),
+                      "tree": metrics["tree"] | {"report": per_class(metrics["tree"]["report"], metrics["labels"])}},
     }
+
+
+def per_class(report: dict, labels: list) -> dict:
+    """Drop sklearn's accuracy/average rows; the page only shows per-crop scores."""
+    return {c: report[c] for c in labels}
 
 
 def main():
