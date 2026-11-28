@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crop advisor</title>
+  <meta name="description" content="Suggests a crop from seven soil and climate measurements using a k-nearest-neighbours model trained on 2,200 field samples.">
+  <meta property="og:title" content="Crop advisor — which crop suits this field?">
+  <meta property="og:description" content="Enter soil nutrients and climate measurements and get a crop recommendation from a KNN model.">
+  <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121813" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Geist:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <main id="main" class="page">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Crop advisor · k-nearest neighbours</p>
+        <h1>Which crop suits this field?</h1>
+        <p class="lede">Enter seven soil and climate measurements. The model compares them with
+          <span data-bind="samples">2,200</span> recorded field samples and suggests the crop grown
+          under the most similar conditions.</p>
+      </div>
+      <dl class="stats" id="stats"></dl>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button type="button" role="tab" id="tab-recommend" aria-controls="panel-recommend" aria-selected="true">Recommend</button>
+      <button type="button" role="tab" id="tab-explore" aria-controls="panel-explore" aria-selected="false" tabindex="-1">Explore data</button>
+      <button type="button" role="tab" id="tab-model" aria-controls="panel-model" aria-selected="false" tabindex="-1">Model</button>
+    </div>
+
+    <section role="tabpanel" id="panel-recommend" aria-labelledby="tab-recommend" class="recommend">
+      <div>
+        <form id="form" class="card" novalidate>
+          <fieldset>
+            <legend class="kicker">Soil</legend>
+            <div class="fields" id="soil"></div>
+          </fieldset>
+          <fieldset>
+            <legend class="kicker">Climate</legend>
+            <div class="fields" id="climate"></div>
+          </fieldset>
+          <button type="submit" class="primary" disabled>Recommend crop</button>
+        </form>
+        <p class="note">The form starts at the dataset's median values.</p>
+      </div>
+      <div id="result" aria-live="polite">
+        <div class="card">
+          <p class="kicker">Your recommendation</p>
+          <p>Fill in the measurements and press <strong>Recommend crop</strong>. You will see:</p>
+          <ul>
+            <li>the crop grown under the most similar conditions</li>
+            <li>how many of the closest field samples agree</li>
+            <li>how your field compares with that crop's typical conditions</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section role="tabpanel" id="panel-explore" aria-labelledby="tab-explore" hidden>
+      <h2>Typical conditions by crop</h2>
+      <div class="field narrow">
+        <label for="measure">Measurement</label>
+        <select id="measure"></select>
+      </div>
+      <figure class="chart">
+        <div id="bars" class="bars" role="list"></div>
+        <figcaption class="note" id="bars-caption"></figcaption>
+      </figure>
+      <p class="note" id="balance"></p>
+      <h2>Ranges in the dataset</h2>
+      <div class="table-wrap"><table id="ranges"></table></div>
+    </section>
+
+    <section role="tabpanel" id="panel-model" aria-labelledby="tab-model" hidden>
+      <h2>Choosing k</h2>
+      <p class="note">5-fold cross-validation on the training data only; the test set was not used to pick k.</p>
+      <dl class="stats wide" id="kscores"></dl>
+      <p id="accuracy"></p>
+
+      <h2>Where it goes wrong</h2>
+      <div class="split">
+        <div>
+          <p class="note">Rows: true crop · Columns: predicted crop · Empty cells are zero</p>
+          <div class="table-wrap"><table class="cm" id="cm"></table></div>
+        </div>
+        <div>
+          <p class="kicker">Misclassified test samples</p>
+          <div class="table-wrap"><table id="mistakes"></table></div>
+        </div>
+      </div>
+
+      <details class="card">
+        <summary>Precision, recall and F1 for every crop</summary>
+        <div class="table-wrap"><table id="report"></table></div>
+      </details>
+    </section>
+
+    <footer class="footer">
+      <p class="note">Recommendations come from patterns learned from the dataset. They are not a
+        guaranteed agronomic prescription or a substitute for qualified agricultural advice.</p>
+      <p class="note"><a href="https://github.com/sagorika99/smart-crop-recommendation">Source on GitHub</a></p>
+    </footer>
+  </main>
+</body>
+</html>

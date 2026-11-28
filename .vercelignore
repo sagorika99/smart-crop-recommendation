@@ -1,0 +1,10 @@
+# Only the static site in web/ is deployed; keep Python sources out so Vercel
+# doesn't try to detect app.py (Streamlit) as a Python entrypoint.
+*.py
+*.md
+requirements.txt
+dataset/
+models/
+tests/
+.streamlit/
+__pycache__/

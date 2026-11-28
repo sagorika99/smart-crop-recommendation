@@ -12,6 +12,19 @@ streamlit run app.py       # opens the web app
 python -m pytest tests     # tests
 ```
 
+## Web version (Vercel)
+
+`web/` is a static copy of the app that runs the KNN in the browser, so it deploys to Vercel
+with no server. After retraining, regenerate its data and check it still matches scikit-learn:
+
+```bash
+python export_web.py       # writes web/model.json and web/data.json
+python -m pytest tests     # includes a browser-vs-sklearn parity check on all 2,200 rows (needs node)
+```
+
+Preview locally with `python -m http.server -d web 8600`. `vercel.json` serves `web/` as-is
+(no build step); `.vercelignore` keeps the Python files out of the upload.
+
 ## How it works
 
 - `dataset/crop_data.csv`: 2,200 rows, 22 crops (public Crop Recommendation dataset).
