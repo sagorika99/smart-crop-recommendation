@@ -1,0 +1,27 @@
+[client]
+toolbarMode = "minimal"  # hide developer menu clutter (Deploy button etc.)
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+font = "Geist:https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+headingFont = "Fraunces:https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap"
+codeFont = "Geist Mono:https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&display=swap"
+baseRadius = "0.6rem"
+buttonRadius = "0.5rem"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#2f6b45"
+backgroundColor = "#f6f4ee"
+secondaryBackgroundColor = "#ebe7dc"
+textColor = "#1d2a21"
+borderColor = "#dcd6c6"
+
+[theme.dark]
+primaryColor = "#3f7f53"  # white button text needs >=4.5:1
+backgroundColor = "#121813"
+secondaryBackgroundColor = "#1c241d"
+textColor = "#e4e8df"
+borderColor = "#2c362d"
